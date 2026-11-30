@@ -33,30 +33,6 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Gradle mirror (hindari 429)
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
-          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-          settingsEvaluated { settings ->
-            settings.pluginManagement {
-              repositories {
-                maven { url mirror }
-              }
-            }
-          }
-          allprojects {
-            buildscript {
-              repositories {
-                maven { url mirror }
-              }
-            }
-            repositories {
-              maven { url mirror }
-            }
-          }
-          EOF
-
       - name: Generate Android project if missing
         run: |
           if [ ! -d "android" ]; then
@@ -83,10 +59,10 @@ jobs:
 
       - name: Build APK
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             flutter build apk --release --split-per-abi && break
-            echo "Build gagal, coba lagi ($i/3)..."
-            sleep 60
+            echo "Build gagal, coba lagi ($i/4)..."
+            sleep 90
           done
           ls build/app/outputs/flutter-apk/*.apk
 
