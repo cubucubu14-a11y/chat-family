@@ -2,12 +2,13 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -15,27 +16,29 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
+          distribution: zulu
           java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
-          channel: 'stable'
+          channel: stable
           cache: true
 
-      # STEP INI YANG KITA TAMBAHKAN
-      - name: Generate Android Folder
-        run: flutter create . --platforms=android
-
-      # (Opsional) Cek apakah folder android sudah terbuat
-      - name: Verify Android Folder
-        run: ls -R android | head -n 20
-
-      - name: Create config
+      - name: Generate Android project if missing
         run: |
-          cat > lib/supabase_config.dart <<EOF
+          if [ ! -d android ]; then
+            flutter create . --platforms=android --project-name chat_app
+          fi
+
+      - name: Verify Android project
+        run: test -f android/app/build.gradle
+
+      - name: Create Supabase config
+        shell: bash
+        run: |
+          cat > lib/supabase_config.dart <<'EOF'
           const String supabaseUrl = '${{ secrets.SUPABASE_URL }}';
           const String supabaseAnonKey = '${{ secrets.SUPABASE_ANON_KEY }}';
           EOF
