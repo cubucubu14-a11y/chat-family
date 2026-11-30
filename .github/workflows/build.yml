@@ -32,18 +32,16 @@ jobs:
           const String supabaseAnonKey = '${{ secrets.SUPABASE_ANON_KEY }}';
           EOF
 
-      # TAMBAHKAN LANGKAH INI UNTUK BERSIH-BERSIH
       - name: Flutter Clean
         run: flutter clean
 
-      # GENERATE FOLDER ANDROID
+      # PERHATIKAN BARIS INI (Ada tambahan --project-name)
       - name: Generate Android Folder
-        run: flutter create . --platforms=android
+        run: flutter create . --platforms=android --project-name chat_family
 
       - name: Get dependencies
         run: flutter pub get
 
-      # Build tanpa split (biar lebih stabil di GitHub Actions)
       - name: Build APK
         run: flutter build apk --release
 
