@@ -57,12 +57,18 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Patch plugin compileSdk
+        run: |
+          find "$HOME/.pub-cache/hosted" -path "*/android/build.gradle*" -type f \
+            -exec sed -i -E 's/compileSdk(Version)?[ =]+[0-9]+/compileSdk = 36/' {} +
+          grep -rhE "compileSdk" "$HOME/.pub-cache/hosted" --include="build.gradle*" | sort | uniq -c
+
       - name: Build APK
         run: |
-          for i in 1 2 3 4; do
+          for i in 1 2; do
             flutter build apk --release --split-per-abi && break
-            echo "Build gagal, coba lagi ($i/4)..."
-            sleep 90
+            echo "Build gagal, coba lagi ($i/2)..."
+            sleep 60
           done
           ls build/app/outputs/flutter-apk/*.apk
 
