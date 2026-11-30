@@ -25,6 +25,14 @@ jobs:
           channel: 'stable'
           cache: true
 
+      # STEP INI YANG KITA TAMBAHKAN
+      - name: Generate Android Folder
+        run: flutter create . --platforms=android
+
+      # (Opsional) Cek apakah folder android sudah terbuat
+      - name: Verify Android Folder
+        run: ls -R android | head -n 20
+
       - name: Create config
         run: |
           cat > lib/supabase_config.dart <<EOF
