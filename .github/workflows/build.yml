@@ -17,6 +17,7 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '17'
+          cache: 'gradle'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -24,14 +25,48 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Gradle mirror (hindari 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          settingsEvaluated { settings ->
+            settings.pluginManagement {
+              repositories {
+                maven { url mirror }
+              }
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url mirror }
+              }
+            }
+            repositories {
+              maven { url mirror }
+            }
+          }
+          EOF
+
       - name: Generate Android project if missing
         run: |
           if [ ! -d "android" ]; then
-            flutter create . --platforms=android --org com.ganteng.chatapp
+            flutter create . --platforms=android --org com.ganteng.chatapp --project-name chat_app
+          fi
+
+      - name: Add INTERNET permission
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
           fi
 
       - name: Create Supabase config
         run: |
+          if [ -z "${{ secrets.SUPABASE_URL }}" ] || [ -z "${{ secrets.SUPABASE_ANON_KEY }}" ]; then
+            echo "Secret SUPABASE_URL / SUPABASE_ANON_KEY belum diisi"; exit 1
+          fi
           printf "const String supabaseUrl = '%s';\n" "${{ secrets.SUPABASE_URL }}" > lib/supabase_config.dart
           printf "const String supabaseAnonKey = '%s';\n" "${{ secrets.SUPABASE_ANON_KEY }}" >> lib/supabase_config.dart
 
@@ -39,7 +74,13 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release --split-per-abi
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --split-per-abi && break
+            echo "Build gagal, coba lagi ($i/3)..."
+            sleep 60
+          done
+          ls build/app/outputs/flutter-apk/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
